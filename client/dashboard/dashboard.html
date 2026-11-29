@@ -1,254 +1,427 @@
-<!DOCTYPE html>
-<html lang="he"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>Aura Drive</title><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@100..900&display=swap" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={theme:{extend:{colors:{"secondary-fixed":"#cce5ff","on-secondary-fixed":"#001d31","surface":"#f8f9ff","on-secondary-container":"#00476e","outline":"#74777f","on-secondary":"#ffffff","on-error-container":"#93000a","surface-container-low":"#eff4ff","error-container":"#ffdad6","background":"#f8f9ff","primary-container":"#0b2545","error":"#ba1a1a","on-primary":"#ffffff","on-surface":"#0b1c30","surface-container":"#e5eeff","surface-container-high":"#dce9ff","outline-variant":"#c4c6cf","on-surface-variant":"#44474e","primary":"#001026","secondary-container":"#5bb8fe","secondary":"#006398","surface-container-lowest":"#ffffff"},borderRadius:{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},spacing:{"space-sm":"0.75rem","space-xs":"0.5rem","space-2xs":"0.25rem","space-xl":"2rem","space-lg":"1.5rem","space-md":"1rem","space-2xl":"2.5rem"},fontFamily:{"headline-md":["Manrope"],"body-sm":["Manrope"],"label-md":["Manrope"],"label-lg":["Manrope"],"body-md":["Manrope"],"title-sm":["Manrope"]},fontSize:{"headline-md":["22px",{"lineHeight":"28px","letterSpacing":"-0.01em","fontWeight":"600"}],"body-sm":["12px",{"lineHeight":"16px","letterSpacing":"0.01em","fontWeight":"400"}],"label-md":["12px",{"lineHeight":"16px","letterSpacing":"0.02em","fontWeight":"600"}],"label-lg":["14px",{"lineHeight":"20px","letterSpacing":"0.01em","fontWeight":"600"}],"body-md":["14px",{"lineHeight":"20px","letterSpacing":"0em","fontWeight":"400"}],"title-sm":["18px",{"lineHeight":"24px","letterSpacing":"-0.005em","fontWeight":"600"}]}}}}</script></head>
-
-<body class="bg-surface font-body-md text-on-surface antialiased" dir="rtl">
-
-<!-- מסך טעינה עד שידוע אם המשתמש מחובר -->
-<div class="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-space-md bg-surface" id="auth-gate">
-<div class="w-12 h-12 rounded-xl bg-primary flex items-center justify-center animate-pulse">
-<span class="material-symbols-outlined text-on-primary text-[28px]">cloud</span>
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aura Drive</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0" rel="stylesheet">
+<script>try{if(localStorage.theme==='dark')document.documentElement.dataset.theme='dark'}catch{}</script>
+<link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+<div id="auth-gate">טוען...</div>
+<div id="app" hidden>
+  <aside>
+    <div class="brand"><span class="logo"><span class="ms">cloud</span></span>Aura Drive</div>
+    <div class="side-actions">
+      <button id="upload" class="btn-main"><span class="ms">upload</span>העלאת קבצים</button>
+      <button id="new-folder" class="btn-second"><span class="ms">create_new_folder</span>תיקייה חדשה</button>
+    </div>
+    <input id="file-input" type="file" multiple hidden>
+    <nav>
+      <button data-view="all" class="nav-btn"><span class="ms">hard_drive</span>הקבצים שלי</button>
+      <button data-view="recent" class="nav-btn"><span class="ms">schedule</span>אחרונים</button>
+      <button data-view="starred" class="nav-btn"><span class="ms">star</span>מסומנים בכוכב</button>
+      <button data-view="trash" class="nav-btn"><span class="ms">delete</span>אשפה</button>
+    </nav>
+    <div class="storage">
+      <div class="storage-top"><span>נפח בשימוש</span><span id="usage-pct">0%</span></div>
+      <div class="bar"><div id="usage-bar" style="width:0"></div></div>
+      <p id="usage" dir="rtl"></p>
+    </div>
+    <a id="admin-link" class="admin"><span class="ms">shield</span>אזור ניהול</a>
+  </aside>
+  <div class="content">
+    <header>
+      <div class="search"><span class="ms">search</span><input id="search" aria-label="חיפוש קבצים ותיקיות" placeholder="חיפוש קבצים ותיקיות"></div>
+      <button id="theme" class="icon-btn" aria-label="החלפת מצב תצוגה"><span class="ms">dark_mode</span></button>
+      <button id="logout" class="logout" aria-label="התנתקות"><span class="ms">logout</span><span>התנתקות</span></button>
+    </header>
+    <main>
+      <div class="top">
+        <div>
+          <h1><button id="back" class="icon-btn" aria-label="חזרה" hidden><span class="ms">arrow_forward</span></button><span id="title">הקבצים שלי</span></h1>
+          <div id="count"></div>
+        </div>
+        <div class="tools">
+          <div class="select"><select id="sort" aria-label="מיון"><option value="date">לפי תאריך</option><option value="name">לפי שם</option><option value="size">לפי גודל</option></select><span class="ms">expand_more</span></div>
+          <button id="direction" class="square" aria-label="הפיכת סדר המיון"><span class="ms">sort</span></button>
+          <div class="segment">
+            <button id="grid-view" aria-label="תצוגת רשת"><span class="ms">grid_view</span></button>
+            <button id="list-view" aria-label="תצוגת רשימה"><span class="ms">view_list</span></button>
+          </div>
+        </div>
+      </div>
+      <div id="items"></div>
+      <div id="empty" hidden><span class="ms">folder_open</span><p>אין כאן קבצים עדיין</p></div>
+    </main>
+  </div>
 </div>
-<p class="font-body-md text-body-md text-on-surface-variant">טוען...</p>
-</div>
-
-<!-- ===== סרגל עליון ===== -->
-<header class="fixed top-0 inset-x-0 h-16 bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-50 flex items-center justify-between px-space-lg">
-<div class="flex items-center gap-space-sm">
-<div class="w-9 h-9 rounded-lg bg-primary flex items-center justify-center">
-<span class="material-symbols-outlined text-on-primary text-[20px]">cloud</span>
-</div>
-<span class="font-headline-md text-headline-md font-bold text-primary tracking-tight">Aura Drive</span>
-</div>
-
-<div class="flex items-center gap-space-sm">
-<span class="font-label-lg text-label-lg text-on-surface font-semibold hidden md:inline-block" id="user-name"></span>
-<img alt="" class="w-8 h-8 rounded-full bg-surface-container-high object-cover hidden" id="user-avatar"/>
-<div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center" id="user-avatar-fallback">
-<span class="material-symbols-outlined text-on-primary text-[18px]">person</span>
-</div>
-<button aria-label="התנתקות" class="w-10 h-10 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-error-container hover:text-on-error-container transition-colors" id="btn-logout" title="התנתקות" type="button">
-<span class="material-symbols-outlined text-[20px]">logout</span>
-</button>
-</div>
-</header>
-
-<div class="flex min-h-screen">
-
-<!-- ===== תפריט צד ===== -->
-<aside class="fixed top-16 inset-inline-start-0 bottom-0 w-60 bg-surface shadow-[0_1px_8px_rgba(0,0,0,0.02)] z-40 hidden lg:flex flex-col p-space-md">
-<nav class="flex flex-col gap-space-2xs">
-<span class="flex items-center gap-space-sm px-space-md py-space-sm rounded-full bg-surface-container-low text-secondary font-bold">
-<span class="material-symbols-outlined text-[20px]">folder</span>
-<span class="font-label-lg text-label-lg">הדרייב שלי</span>
-</span>
-</nav>
-</aside>
-
-<!-- ===== אזור ראשי ===== -->
-<div class="flex-1 w-full lg:ps-60">
-<main class="w-full pt-16 min-h-screen bg-surface">
-
-<!-- פרטי החשבון -->
-<section class="px-space-xl pt-space-xl">
-<div class="max-w-[720px] bg-surface-container-lowest rounded-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] p-space-xl">
-<h2 class="font-title-sm text-title-sm text-primary font-bold mb-space-md flex items-center gap-space-xs">
-<span class="material-symbols-outlined text-secondary text-[20px]">account_circle</span>
-פרטי החשבון
-</h2>
-<dl class="grid sm:grid-cols-2 gap-space-md">
-<div class="flex flex-col gap-space-2xs">
-<dt class="font-label-md text-label-md text-on-surface-variant">שם מלא</dt>
-<dd class="font-body-md text-body-md text-on-surface" id="info-name">—</dd>
-</div>
-<div class="flex flex-col gap-space-2xs">
-<dt class="font-label-md text-label-md text-on-surface-variant">כתובת אימייל</dt>
-<dd class="font-body-md text-body-md text-on-surface" dir="ltr" style="text-align:right" id="info-email">—</dd>
-</div>
-<div class="flex flex-col gap-space-2xs">
-<dt class="font-label-md text-label-md text-on-surface-variant">מזהה משתמש</dt>
-<dd class="font-body-sm text-body-sm text-on-surface-variant break-all" dir="ltr" style="text-align:right" id="info-uid">—</dd>
-</div>
-<div class="flex flex-col gap-space-2xs">
-<dt class="font-label-md text-label-md text-on-surface-variant">אימות אימייל</dt>
-<dd class="font-body-md text-body-md" id="info-verified">—</dd>
-</div>
-</dl>
-</div>
-</section>
-
-<!-- הקבצים שלי -->
-<section class="px-space-xl py-space-xl">
-<div class="max-w-[720px] flex flex-col gap-space-md">
-
-<div class="flex items-center justify-between gap-space-md">
-<h2 class="font-title-sm text-title-sm text-primary font-bold flex items-center gap-space-xs">
-<span class="material-symbols-outlined text-secondary text-[20px]">folder</span>
-הקבצים שלי
-</h2>
-<label class="h-10 px-space-md rounded-full bg-primary hover:bg-primary-container text-on-primary font-label-lg text-label-lg shadow-md flex items-center gap-space-xs cursor-pointer transition-all">
-<span class="material-symbols-outlined text-[18px]">upload</span>
-<span>העלאת קובץ</span>
-<input class="hidden" id="file-input" type="file"/>
-</label>
-</div>
-
-<!-- הודעת מצב -->
-<div class="hidden" id="upload-message" role="alert">
-<span class="material-symbols-outlined text-[18px]" id="upload-message-icon">error</span>
-<span id="upload-message-text"></span>
-</div>
-
-<!-- רשימת הקבצים -->
-<div class="bg-surface-container-lowest rounded-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] overflow-hidden" id="files-card">
-<div class="p-space-xl text-center text-on-surface-variant font-body-md text-body-md" id="files-empty">
-טוען...
-</div>
-<ul class="hidden divide-y divide-outline-variant/30" id="files-list"></ul>
-</div>
-
-</div>
-</section>
-
-</main>
-</div>
-</div>
+<div id="menu" role="menu" hidden></div>
+<dialog id="dlg"><form method="dialog" id="dlg-form">
+  <h2 id="dlg-title"></h2><p id="dlg-text"></p><input id="dlg-input" autocomplete="off"><select id="dlg-select" aria-label="תיקיית יעד" hidden></select>
+  <div class="dlg-actions"><button type="button" id="dlg-cancel">ביטול</button><button type="submit" id="dlg-ok"></button></div>
+</form></dialog>
+<dialog id="preview" aria-labelledby="pv-name">
+  <div class="pv-head">
+    <span id="pv-icon" class="type"><span class="ms"></span></span>
+    <div class="pv-title"><div id="pv-name" class="name" dir="auto"></div><div id="pv-meta" class="meta"></div></div>
+    <a id="pv-download" class="icon-btn" aria-label="הורדה" title="הורדה"><span class="ms">download</span></a>
+    <button id="pv-close" class="icon-btn" aria-label="סגירה" title="סגירה"><span class="ms">close</span></button>
+  </div>
+  <div class="pv-body">
+    <div id="pv-content" style="display:contents"></div>
+    <button id="pv-prev" class="pv-nav" aria-label="הקובץ הקודם"><span class="ms">chevron_right</span></button>
+    <button id="pv-next" class="pv-nav" aria-label="הקובץ הבא"><span class="ms">chevron_left</span></button>
+  </div>
+</dialog>
+<div id="toast" role="status" hidden></div>
 
 <script type="module">
-  import { getCurrentUser, logout, uploadFile, listFiles, deleteFile, fileDownloadUrl } from "./api.js";
+import {API_BASE,getCurrentUser,logout,uploadFile,listFiles,deleteFile,restoreFile,permanentlyDeleteFile,updateFile,fileDownloadUrl,filePreviewUrl,fetchTextPreview,listFolders,createFolder,renameFolder,deleteFolder} from '../shared/api.js';
 
-  const LOGIN_PAGE = "index.html";
+const $ = id => document.getElementById(id);
+const QUOTA = 15 * 1024 ** 3; // נפח לתצוגה בלבד. השרת לא אוכף אותו
+const TITLES = {all:'הקבצים שלי',recent:'אחרונים',starred:'מסומנים בכוכב',trash:'אשפה'};
+let mode = 'all', view = 'grid', ascending = false, currentFolder = null;
+let folders = [], files = [], allActive = [], visibleFiles = [], previewIndex = -1, previewToken = 0, toastTimer, searchTimer, requestId = 0;
+try { if (localStorage.view === 'list') view = 'list'; } catch {}
 
-  // שומר הדף: מי שלא מחובר מוחזר למסך ההתחברות
-  const user = await getCurrentUser();
+const esc = s => String(s ?? '').replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
+const when = d => d ? new Date(d).toLocaleDateString('he-IL',{day:'numeric',month:'short',year:'numeric'}) : '';
+function size(n){const u=['B','KB','MB','GB'];let i=0,v=n||0;while(v>=1024&&i<3){v/=1024;i++;}return `${+v.toFixed(i>1?1:0)} ${u[i]}`;}
 
-  if (!user) {
-    window.location.replace(LOGIN_PAGE);
-  } else {
-    const shortName = user.fullName || (user.email ? user.email.split('@')[0] : 'משתמש');
+function toast(message, ok = true){
+  const el = $('toast');
+  el.textContent = message; el.classList.toggle('err', !ok); el.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.hidden = true, 3000);
+}
+// כל פעולה מול השרת עוברת כאן, כדי ששגיאה תוצג למשתמש
+async function run(action, success){
+  try { await action(); if (success) toast(success); await refresh(); }
+  catch (e) { toast(e.message, false); }
+}
 
-    document.getElementById('user-name').innerText = shortName;
-    document.getElementById('info-name').innerText = user.fullName || '—';
-    document.getElementById('info-email').innerText = user.email || '—';
-    document.getElementById('info-uid').innerText = user.id;
+// סוג הקובץ קובע את האייקון, הצבע והתווית
+function kind(f){
+  const t = f.contentType || '', ext = (f.name.split('.').pop() || '').toLowerCase();
+  if (t.startsWith('image/')) return {icon:'image',color:'#d9536f',label:'תמונה'};
+  if (t === 'application/pdf' || ext === 'pdf') return {icon:'picture_as_pdf',color:'#c93434',label:'PDF'};
+  if (t.startsWith('video/')) return {icon:'movie',color:'#7c5cc4',label:'וידאו'};
+  if (t.startsWith('audio/')) return {icon:'headphones',color:'#16966f',label:'שמע'};
+  if (['xls','xlsx','csv'].includes(ext)) return {icon:'table_chart',color:'#2e8b57',label:'גיליון'};
+  if (['doc','docx','txt','rtf'].includes(ext)) return {icon:'description',color:'#2277bb',label:'מסמך'};
+  if (['zip','rar','7z','tar','gz'].includes(ext)) return {icon:'folder_zip',color:'#946b4a',label:'ארכיון'};
+  return {icon:'draft',color:'#64748b',label:'קובץ'};
+}
 
-    const verified = document.getElementById('info-verified');
-    verified.innerText = user.emailVerified ? 'מאומת' : 'ממתין לאימות';
-    verified.className = user.emailVerified
-      ? 'font-body-md text-body-md text-secondary font-bold'
-      : 'font-body-md text-body-md text-error font-bold';
+// איזו תצוגה מקדימה אפשר להציג לקובץ (אותם כללים כמו בשרת)
+const TEXT_EXT = ['txt','md','csv','json','xml','log','yml','yaml','ini','cfg','html','htm','css','js','ts','py','cs','java','c','cpp','h','sql','sh','bat','ps1'];
+function previewKind(f){
+  const t = (f.contentType || '').toLowerCase(), ext = (f.name.split('.').pop() || '').toLowerCase();
+  if (t.startsWith('image/')) return 'image';
+  if (t.startsWith('video/')) return 'video';
+  if (t.startsWith('audio/')) return 'audio';
+  if (t === 'application/pdf' || ext === 'pdf') return 'pdf';
+  if (t.startsWith('text/') || t === 'application/json' || TEXT_EXT.includes(ext)) return 'text';
+  return null;
+}
 
-    if (user.photoUrl) {
-      const avatar = document.getElementById('user-avatar');
-      avatar.src = user.photoUrl;
-      avatar.classList.remove('hidden');
-      document.getElementById('user-avatar-fallback').classList.add('hidden');
-    }
+async function refresh(){
+  const id = ++requestId; // תשובה ישנה לא דורסת תצוגה חדשה יותר
+  try {
+    const search = $('search').value.trim();
+    [folders, files, allActive] = await Promise.all([
+      listFolders(),
+      listFiles({search, starred: mode === 'starred', trash: mode === 'trash'}),
+      listFiles()
+    ]);
+    if (id === requestId) render();
+  } catch (e) { toast(e.message, false); }
+}
 
-    document.getElementById('auth-gate').remove();
-    loadFiles();
-  }
-
-  // ---------- קבצים ----------
-
-  function showMessage(text, kind) {
-    const box = document.getElementById('upload-message');
-    document.getElementById('upload-message-icon').innerText = kind === 'success' ? 'check_circle' : 'error';
-    document.getElementById('upload-message-text').innerText = text;
-    box.className = kind === 'success'
-      ? 'flex items-center gap-space-xs rounded-lg bg-secondary-fixed px-space-md py-space-sm text-on-secondary-fixed font-body-sm text-body-sm'
-      : 'flex items-center gap-space-xs rounded-lg bg-error-container px-space-md py-space-sm text-on-error-container font-body-sm text-body-sm';
-  }
-
-  function clearMessage() {
-    document.getElementById('upload-message').className = 'hidden';
-  }
-
-  function formatSize(bytes) {
-    const units = ['B', 'KB', 'MB', 'GB'];
-    let value = bytes, i = 0;
-    while (value >= 1024 && i < units.length - 1) { value /= 1024; i++; }
-    return value.toFixed(i === 0 ? 0 : 1) + ' ' + units[i];
-  }
-
-  function renderFiles(files) {
-    const list = document.getElementById('files-list');
-    const empty = document.getElementById('files-empty');
-
-    if (!files.length) {
-      list.className = 'hidden';
-      empty.className = 'p-space-xl text-center text-on-surface-variant font-body-md text-body-md';
-      empty.innerText = 'עדיין לא העלית קבצים';
-      return;
-    }
-
-    empty.className = 'hidden';
-    list.className = 'divide-y divide-outline-variant/30';
-    list.innerHTML = '';
-
-    for (const file of files) {
-      const item = document.createElement('li');
-      item.className = 'flex items-center gap-space-md px-space-md py-space-sm hover:bg-surface-container-low/60 transition-colors';
-      item.innerHTML = `
-        <span class="material-symbols-outlined text-secondary text-[22px]">draft</span>
-        <div class="flex-1 min-w-0">
-          <p class="font-label-lg text-label-lg text-on-surface truncate"></p>
-          <p class="font-body-sm text-body-sm text-on-surface-variant">${formatSize(file.size)}</p>
-        </div>
-        <a class="w-9 h-9 rounded-full hover:bg-surface-container text-on-surface-variant flex items-center justify-center transition-colors" href="${fileDownloadUrl(file.id)}" title="הורדה">
-          <span class="material-symbols-outlined text-[20px]">download</span>
-        </a>
-        <button class="w-9 h-9 rounded-full hover:bg-error-container text-on-surface-variant hover:text-on-error-container flex items-center justify-center transition-colors" title="מחיקה" type="button">
-          <span class="material-symbols-outlined text-[20px]">delete</span>
-        </button>`;
-
-      // הצבת השם כטקסט ולא כ-HTML, כדי ששם קובץ לא יוכל להריץ קוד
-      item.querySelector('p').innerText = file.name;
-
-      item.querySelector('button').addEventListener('click', async () => {
-        if (!confirm('למחוק את ' + file.name + '?')) return;
-        try {
-          await deleteFile(file.id);
-          await loadFiles();
-        } catch (error) {
-          showMessage(error.message);
-        }
-      });
-
-      list.appendChild(item);
-    }
-  }
-
-  async function loadFiles() {
-    try {
-      renderFiles(await listFiles());
-    } catch (error) {
-      document.getElementById('files-empty').innerText = error.message;
-    }
-  }
-
-  document.getElementById('file-input').addEventListener('change', async (event) => {
-    const file = event.target.files[0];
-    if (!file) return;
-
-    clearMessage();
-    showMessage('מעלה את ' + file.name + '...', 'success');
-
-    try {
-      await uploadFile(file);
-      showMessage('הקובץ הועלה בהצלחה', 'success');
-      await loadFiles();
-    } catch (error) {
-      showMessage(error.message);
-    }
-
-    event.target.value = ''; // כדי שאפשר יהיה להעלות שוב את אותו קובץ
+function sorted(list, isFolder){
+  const key = $('sort').value;
+  const dir = ascending ? 1 : -1;
+  return [...list].sort((a, b) => {
+    if (key === 'name') return -dir * a.name.localeCompare(b.name, 'he');
+    if (key === 'size' && !isFolder) return dir * ((a.size||0) - (b.size||0));
+    return dir * (new Date(a.createdAt||0) - new Date(b.createdAt||0));
   });
+}
 
-  document.getElementById('btn-logout').addEventListener('click', async () => {
-    try { await logout(); } catch (err) { console.error("Logout failed:", err); }
-    window.location.replace(LOGIN_PAGE);
+function render(){
+  const search = $('search').value.trim().toLowerCase();
+  let shownFolders = [], shownFiles = files;
+  if (mode === 'all') {
+    // בחיפוש מציגים תוצאות מכל התיקיות, ובלעדיו רק את התיקייה הנוכחית
+    shownFolders = search ? folders.filter(f => f.name.toLowerCase().includes(search))
+                          : folders.filter(f => (f.parentId ?? null) === currentFolder);
+    if (!search) shownFiles = files.filter(f => (f.folderId ?? null) === currentFolder);
+  }
+  shownFolders = sorted(shownFolders, true);
+  shownFiles = sorted(shownFiles, false);
+  if (mode === 'recent') shownFiles = [...files].sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 20);
+
+  const folder = folders.find(f => f.id === currentFolder);
+  $('title').textContent = mode === 'all' && folder ? folder.name : TITLES[mode];
+  $('back').hidden = !(mode === 'all' && folder);
+  const total = shownFolders.length + shownFiles.length;
+  $('count').textContent = total === 1 ? 'פריט אחד' : `${total} פריטים`;
+
+  const used = allActive.reduce((a, f) => a + (f.size||0), 0);
+  const pct = used / QUOTA * 100;
+  $('usage-pct').textContent = (pct > 0 && pct < 1 ? '1' : Math.round(pct)) + '%';
+  $('usage-bar').style.width = Math.min(100, pct) + '%';
+  $('usage').innerHTML = `<bdi dir="ltr">${size(used)}</bdi> מתוך <bdi dir="ltr">${size(QUOTA)}</bdi>`;
+
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === mode));
+  document.querySelector('main').classList.toggle('egg', mode === 'trash' && trashEgg);
+  $('grid-view').classList.toggle('active', view === 'grid');
+  $('list-view').classList.toggle('active', view === 'list');
+  $('direction').classList.toggle('up', ascending);
+  $('items').className = view === 'list' ? 'list' : '';
+  $('items').innerHTML = shownFolders.map(folderCard).join('') + shownFiles.map(fileCard).join('');
+  visibleFiles = shownFiles;
+  $('empty').hidden = total > 0;
+}
+
+function folderCard(f){
+  return `<article class="item folder" data-open="${f.id}">
+    <div class="item-top"><span class="type" style="--c:#e0932f"><span class="ms">folder</span></span>
+      <div class="actions"><button class="mini" data-menu="folder" data-id="${f.id}" aria-label="אפשרויות תיקייה"><span class="ms">more_vert</span></button></div></div>
+    <div class="text"><div class="name" dir="auto" title="${esc(f.name)}">${esc(f.name)}</div>
+    <div class="meta">תיקייה${f.createdAt ? ' · ' + when(f.createdAt) : ''}</div></div></article>`;
+}
+function fileCard(f){
+  const k = kind(f);
+  const star = mode === 'trash' ? '' : `<button class="mini ${f.starred?'on':''}" data-star="${f.id}" aria-label="${f.starred?'הסרת כוכב':'סימון בכוכב'}"><span class="ms ${f.starred?'fill':''}">star</span></button>`;
+  const inTrash = mode === 'trash';
+  // לתמונות מציגים תמונה ממוזערת במקום האייקון (נטענת רק כשהכרטיס נראה)
+  const icon = !inTrash && previewKind(f) === 'image'
+    ? `<span class="type thumb" style="--c:${k.color}"><img src="${filePreviewUrl(f.id)}" alt="" loading="lazy" decoding="async" data-icon="${k.icon}"></span>`
+    : `<span class="type" style="--c:${k.color}"><span class="ms">${k.icon}</span></span>`;
+  return `<article class="item${inTrash ? '' : ' file'}"${inTrash ? '' : ` data-preview="${f.id}" draggable="true"`}>
+    <div class="item-top">${icon}
+      <div class="actions">${star}<button class="mini" data-menu="file" data-id="${f.id}" aria-label="אפשרויות קובץ"><span class="ms">more_vert</span></button></div></div>
+    <div class="text"><div class="name" dir="auto" title="${esc(f.name)}">${esc(f.name)}</div>
+    <div class="meta">${k.label} · <bdi dir="ltr">${size(f.size)}</bdi> · <bdi>${when(f.createdAt)}</bdi></div></div></article>`;
+}
+
+// חלון לשם חדש (כשיש value) או לאישור פעולה
+// options: רשימת בחירה [{value,label}] במקום שדה טקסט
+function ask({title, text = '', value = null, ok, danger = false, options = null}){
+  return new Promise(resolve => {
+    const d = $('dlg'), input = $('dlg-input'), select = $('dlg-select');
+    select.hidden = !options;
+    select.innerHTML = (options || []).map(o => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('');
+    $('dlg-title').textContent = title; $('dlg-text').textContent = text; $('dlg-text').hidden = !text;
+    $('dlg-ok').textContent = ok; $('dlg-ok').classList.toggle('danger', danger);
+    input.hidden = value === null; input.required = value !== null; input.value = value ?? '';
+    d.returnValue = '';
+    $('dlg-cancel').onclick = () => d.close();
+    $('dlg-form').onsubmit = () => { d.returnValue = 'ok'; };
+    d.onclose = () => resolve(d.returnValue !== 'ok' ? null : options ? select.value : value === null ? true : input.value.trim());
+    d.showModal();
+    if (options) select.focus(); else if (value !== null) input.select();
   });
+}
+
+function openMenu(button){
+  const {menu: type, id} = button.dataset, m = $('menu');
+  const row = (act, icon, label, cls = '') => `<button data-act="${act}" class="${cls}"><span class="ms">${icon}</span>${label}</button>`;
+  if (type === 'folder') m.innerHTML = row('folder-rename','edit','שינוי שם') + row('folder-delete','delete','מחיקה','danger');
+  else if (mode === 'trash') m.innerHTML = row('restore','restore_from_trash','שחזור') + row('permanent','delete_forever','מחיקה לצמיתות','danger');
+  else m.innerHTML = row('preview','visibility','תצוגה מקדימה') + `<a href="${fileDownloadUrl(id)}"><span class="ms">download</span>הורדה</a>` + row('rename','edit','שינוי שם') + row('move','drive_file_move','העברה לתיקייה') + row('trash','delete','העברה לאשפה','danger');
+  m.dataset.id = id; m.hidden = false;
+  const r = button.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+  m.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px';
+  m.style.top = (r.bottom + h + 8 > innerHeight ? Math.max(8, r.top - h - 4) : r.bottom + 4) + 'px';
+}
+const closeMenu = () => $('menu').hidden = true;
+
+// שם מלא לכל תיקייה, כולל תיקיות האב: "עבודה / לקוחות"
+function folderPaths(){
+  const path = f => { const names = []; for (let x = f, i = 0; x && i < 50; x = folders.find(p => p.id === x.parentId), i++) names.unshift(x.name); return names.join(' / '); };
+  return folders.map(f => ({value: f.id, label: path(f)})).sort((a, b) => a.label.localeCompare(b.label, 'he'));
+}
+function moveFile(id, folderId){
+  const name = folderId ? folders.find(f => f.id === folderId)?.name : 'הקבצים שלי';
+  run(() => updateFile(id, {folderId}), `הקובץ הועבר אל ${name}`);
+}
+
+async function menuAction(act, id){
+  closeMenu();
+  const file = files.find(f => f.id === id), folder = folders.find(f => f.id === id);
+  if (act === 'preview') openPreview(id);
+  if (act === 'rename') { const name = await ask({title:'שינוי שם',value:file.name,ok:'שמירה'}); if (name) run(() => updateFile(id,{name})); }
+  if (act === 'move') {
+    const here = file.folderId ?? '';
+    const options = [{value:'', label:'הקבצים שלי (ראשי)'}, ...folderPaths()].filter(o => o.value !== here);
+    if (!options.length) return toast('אין תיקייה אחרת להעביר אליה', false);
+    const target = await ask({title:'העברה לתיקייה', text:file.name, ok:'העברה', options});
+    if (target !== null) moveFile(id, target);
+  }
+  if (act === 'trash') run(() => deleteFile(id), 'הקובץ הועבר לאשפה');
+  if (act === 'restore') run(() => restoreFile(id), 'הקובץ שוחזר');
+  if (act === 'permanent' && await ask({title:'מחיקה לצמיתות',text:`"${file.name}" יימחק ולא יהיה אפשר לשחזר אותו.`,ok:'מחיקה',danger:true})) run(() => permanentlyDeleteFile(id), 'הקובץ נמחק');
+  if (act === 'folder-rename') { const name = await ask({title:'שינוי שם תיקייה',value:folder.name,ok:'שמירה'}); if (name) run(() => renameFolder(id,name)); }
+  if (act === 'folder-delete' && await ask({title:'מחיקת תיקייה',text:`למחוק את "${folder.name}"?`,ok:'מחיקה',danger:true})) run(() => deleteFolder(id), 'התיקייה נמחקה');
+}
+
+// ---------- תצוגה מקדימה ----------
+async function showPreview(){
+  const f = visibleFiles[previewIndex];
+  if (!f) return;
+  const token = ++previewToken, k = kind(f), type = previewKind(f), url = filePreviewUrl(f.id), body = $('pv-content');
+  $('pv-icon').style.setProperty('--c', k.color);
+  $('pv-icon').firstElementChild.textContent = k.icon;
+  $('pv-name').textContent = f.name; $('pv-name').title = f.name;
+  $('pv-meta').innerHTML = `${k.label} · <bdi dir="ltr">${size(f.size)}</bdi> · <bdi>${when(f.createdAt)}</bdi>`;
+  $('pv-download').href = fileDownloadUrl(f.id);
+  $('pv-prev').hidden = previewIndex <= 0;
+  $('pv-next').hidden = previewIndex >= visibleFiles.length - 1;
+  const message = (icon, text) => `<div class="pv-msg"><span class="ms">${icon}</span><p>${esc(text)}</p><a href="${fileDownloadUrl(f.id)}"><span class="ms">download</span>הורדה</a></div>`;
+  const failed = () => { if (token === previewToken) body.innerHTML = message('error', 'לא ניתן להציג את הקובץ'); };
+
+  if (type === 'image') { body.innerHTML = `<img alt="${esc(f.name)}">`; body.firstChild.onerror = failed; body.firstChild.src = url; }
+  else if (type === 'video') { body.innerHTML = `<video controls autoplay playsinline></video>`; body.firstChild.onerror = failed; body.firstChild.src = url; }
+  else if (type === 'audio') { body.innerHTML = `<audio controls autoplay></audio>`; body.firstChild.onerror = failed; body.firstChild.src = url; }
+  else if (type === 'pdf') body.innerHTML = `<iframe title="${esc(f.name)}" src="${url}"></iframe>`;
+  else if (type === 'text') {
+    const LIMIT = 512 * 1024;
+    body.innerHTML = `<div class="pv-msg">טוען...</div>`;
+    try {
+      const text = await fetchTextPreview(f.id, LIMIT);
+      if (token !== previewToken) return;
+      body.innerHTML = '<pre></pre>';
+      body.firstChild.textContent = text + (f.size > LIMIT ? '\n\n… (מוצגים רק 512KB ראשונים. להורדת הקובץ המלא לחצו על כפתור ההורדה)' : '');
+    } catch { failed(); }
+  }
+  else body.innerHTML = message(k.icon, 'אין תצוגה מקדימה לסוג הקובץ הזה');
+}
+function openPreview(id){
+  previewIndex = visibleFiles.findIndex(f => f.id === id);
+  if (previewIndex < 0) return;
+  if (!$('preview').open) $('preview').showModal();
+  showPreview();
+}
+function stepPreview(delta){
+  const next = previewIndex + delta;
+  if (next < 0 || next >= visibleFiles.length) return;
+  previewIndex = next; showPreview();
+}
+$('pv-close').onclick = () => $('preview').close();
+$('pv-prev').onclick = () => stepPreview(-1);
+$('pv-next').onclick = () => stepPreview(1);
+// עוצרים וידאו/שמע ומשחררים את התוכן כשסוגרים
+$('preview').addEventListener('close', () => { previewToken++; $('pv-content').innerHTML = ''; });
+// לחיצה על הרקע מחוץ לחלון סוגרת אותו
+$('preview').addEventListener('click', e => { if (e.target === $('preview')) $('preview').close(); });
+$('preview').addEventListener('keydown', e => {
+  if (['INPUT','VIDEO','AUDIO'].includes(e.target.tagName)) return;
+  // באתר מימין לשמאל: חץ שמאלה = הקובץ הבא
+  if (e.key === 'ArrowLeft') { e.preventDefault(); stepPreview(1); }
+  if (e.key === 'ArrowRight') { e.preventDefault(); stepPreview(-1); }
+});
+
+// תמונה ממוזערת שלא נטענה חוזרת לאייקון הרגיל
+$('items').addEventListener('error', e => {
+  const img = e.target;
+  if (img.tagName !== 'IMG' || !img.dataset.icon) return;
+  const box = img.parentNode; box.classList.remove('thumb');
+  box.innerHTML = `<span class="ms">${esc(img.dataset.icon)}</span>`;
+}, true);
+
+$('items').addEventListener('click', e => {
+  const menuBtn = e.target.closest('[data-menu]'), star = e.target.closest('[data-star]'), open = e.target.closest('[data-open]'), preview = e.target.closest('[data-preview]');
+  if (menuBtn) { e.stopPropagation(); openMenu(menuBtn); return; }
+  if (star) { const f = files.find(x => x.id === star.dataset.star); run(() => updateFile(f.id,{starred:!f.starred})); return; }
+  if (open) { currentFolder = open.dataset.open; $('search').value = ''; refresh(); return; }
+  if (preview) openPreview(preview.dataset.preview);
+});
+// גרירת קובץ אל כרטיס של תיקייה
+$('items').addEventListener('dragstart', e => {
+  const card = e.target.closest('[data-preview]');
+  if (!card) return;
+  e.dataTransfer.setData('text/x-aura-file', card.dataset.preview);
+  e.dataTransfer.effectAllowed = 'move';
+});
+$('items').addEventListener('dragover', e => {
+  const folder = e.target.closest('[data-open]');
+  if (!folder || !e.dataTransfer.types.includes('text/x-aura-file')) return;
+  e.preventDefault();
+  document.querySelectorAll('.drop').forEach(x => x !== folder && x.classList.remove('drop'));
+  folder.classList.add('drop');
+});
+$('items').addEventListener('dragleave', e => { const f = e.target.closest('[data-open]'); if (f && !f.contains(e.relatedTarget)) f.classList.remove('drop'); });
+$('items').addEventListener('drop', e => {
+  const folder = e.target.closest('[data-open]'), id = e.dataTransfer.getData('text/x-aura-file');
+  document.querySelectorAll('.drop').forEach(x => x.classList.remove('drop'));
+  if (!folder || !id) return;
+  e.preventDefault();
+  if (files.find(f => f.id === id)?.folderId !== folder.dataset.open) moveFile(id, folder.dataset.open);
+});
+$('menu').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) menuAction(b.dataset.act, $('menu').dataset.id); else closeMenu(); });
+document.addEventListener('click', e => { if (!e.target.closest('#menu')) closeMenu(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeMenu(); $('search').blur(); }
+  if (e.key === '/' && !['INPUT','SELECT'].includes(document.activeElement.tagName) && !$('dlg').open && !$('preview').open) { e.preventDefault(); $('search').focus(); }
+});
+document.querySelector('main').addEventListener('scroll', closeMenu);
+
+$('upload').onclick = () => $('file-input').click();
+$('file-input').onchange = async e => {
+  const target = mode === 'all' ? currentFolder : null;
+  for (const file of [...e.target.files]) {
+    try { toast(`מעלה את ${file.name}...`); await uploadFile(file, target); toast(`${file.name} הועלה`); }
+    catch (err) { toast(err.message, false); }
+  }
+  e.target.value = ''; await refresh();
+};
+$('new-folder').onclick = async () => {
+  const name = await ask({title:'תיקייה חדשה',value:'',ok:'יצירה'});
+  if (name) run(() => createFolder(name, mode === 'all' ? currentFolder : null), 'התיקייה נוצרה');
+};
+// 7 לחיצות רצופות על "אשפה" (בהפרש של עד שנייה) מחליפות את הרקע של האשפה בתמונה
+let trashEgg = false, trashClicks = 0, trashTimer;
+try { trashEgg = localStorage.trashEgg === '1'; } catch {}
+document.querySelectorAll('.nav-btn').forEach(b => b.onclick = () => {
+  mode = b.dataset.view; currentFolder = null;
+  if (mode === 'trash') {
+    clearTimeout(trashTimer); trashTimer = setTimeout(() => trashClicks = 0, 1000);
+    if (++trashClicks === 7) {
+      trashClicks = 0; trashEgg = !trashEgg;
+      try { localStorage.trashEgg = trashEgg ? '1' : '0'; } catch {}
+      toast(trashEgg ? 'איסטר אג' : 'הרקע חזר לרגיל');
+    }
+  } else trashClicks = 0;
+  refresh();
+});
+$('back').onclick = () => { const f = folders.find(x => x.id === currentFolder); currentFolder = f?.parentId ?? null; render(); };
+$('search').oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(refresh, 250); };
+$('sort').onchange = render;
+$('direction').onclick = () => { ascending = !ascending; render(); };
+const setView = v => { view = v; try { localStorage.view = v; } catch {} render(); };
+$('grid-view').onclick = () => setView('grid');
+$('list-view').onclick = () => setView('list');
+$('theme').onclick = () => {
+  const dark = document.documentElement.dataset.theme !== 'dark';
+  if (dark) document.documentElement.dataset.theme = 'dark'; else delete document.documentElement.dataset.theme;
+  try { localStorage.theme = dark ? 'dark' : 'light'; } catch {}
+};
+$('logout').onclick = async () => { try { await logout(); } finally { location.replace('../login/login.html'); } };
+$('admin-link').href = API_BASE.replace(/\/api$/, '') + '/admin';
+
+const user = await getCurrentUser();
+if (!user) location.replace('../login/login.html');
+else {
+  $('logout').title = 'התנתקות: ' + (user.fullName || user.email);
+  await refresh();
+  $('auth-gate').remove();
+  $('app').hidden = false;
+}
 </script>
-
-</body></html>
+</body>
+</html>

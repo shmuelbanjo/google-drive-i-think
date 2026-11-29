@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<!-- גרסה ישנה של מסך הדרייב. הוחלפה ע"י dashboard.html ואינה בשימוש. -->
+<!-- גרסה ישנה של מסך הדרייב. הוחלפה ע"י dashboard/dashboard.html ואינה בשימוש. -->
 <html lang="he"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><title>Aura Drive</title><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&amp;display=swap" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={theme:{extend:{colors:{"surface-container":"#e5eeff","surface-container-low":"#eff4ff","error-container":"#ffdad6","surface-container-high":"#dce9ff","primary":"#001026","secondary-fixed":"#cce5ff","surface-container-lowest":"#ffffff","on-surface":"#0b1c30","on-surface-variant":"#44474e","error":"#ba1a1a","on-secondary-fixed":"#001d31","primary-container":"#0b2545","surface":"#f8f9ff","secondary":"#006398","background":"#f8f9ff","outline-variant":"#c4c6cf","on-error-container":"#93000a","on-primary":"#ffffff"},spacing:{"space-xs":"0.5rem","space-sm":"0.75rem","space-2xs":"0.25rem","space-lg":"1.5rem","space-md":"1rem","space-xl":"2rem"},fontFamily:{sans:["Manrope","system-ui","sans-serif"]}}}};</script></head>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><link rel="stylesheet" href="drive-old.css"><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={theme:{extend:{colors:{"surface-container":"#e5eeff","surface-container-low":"#eff4ff","error-container":"#ffdad6","surface-container-high":"#dce9ff","primary":"#001026","secondary-fixed":"#cce5ff","surface-container-lowest":"#ffffff","on-surface":"#0b1c30","on-surface-variant":"#44474e","error":"#ba1a1a","on-secondary-fixed":"#001d31","primary-container":"#0b2545","surface":"#f8f9ff","secondary":"#006398","background":"#f8f9ff","outline-variant":"#c4c6cf","on-error-container":"#93000a","on-primary":"#ffffff"},spacing:{"space-xs":"0.5rem","space-sm":"0.75rem","space-2xs":"0.25rem","space-lg":"1.5rem","space-md":"1rem","space-xl":"2rem"},fontFamily:{sans:["Manrope","system-ui","sans-serif"]}}}};</script></head>
 
 <body class="bg-background font-sans text-on-surface h-screen overflow-hidden" dir="rtl">
 
@@ -47,9 +47,9 @@
 </div>
 
 <script type="module">
-  import { getCurrentUser, logout } from "./api.js";
+  import { getCurrentUser, logout } from "../../shared/api.js";
 
-  const LOGIN_PAGE = "index.html";
+  const LOGIN_PAGE = "../../login/login.html";
 
   // שומר הדף: מי שלא מחובר מוחזר למסך ההתחברות
   const user = await getCurrentUser();

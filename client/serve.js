@@ -26,7 +26,12 @@ const types = {
 
 http.createServer((req, res) => {
   let rel = decodeURIComponent(req.url.split('?')[0]);
-  if (rel === '/') rel = '/index.html';
+  // הפניה (ולא הגשה בשקט), כדי שהקישורים היחסיים בעמוד ייפתרו מהתיקייה שלו
+  if (rel === '/') {
+    res.writeHead(302, { Location: '/login/login.html' });
+    res.end();
+    return;
+  }
 
   const file = path.join(root, rel);
 
