@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using Server.Data;
 using Server.Endpoints;
+using Server.Sockets;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -81,6 +82,23 @@ using (var scope = app.Services.CreateScope())
     try
     {
         db.Database.EnsureCreated();
+        // הרחבות נתונים עבור פיצ'רי הדרייב. השאילתות בטוחות להרצה חוזרת.
+        db.Database.ExecuteSqlRaw(@"
+            CREATE TABLE IF NOT EXISTS folders (
+                ""Id"" uuid PRIMARY KEY,
+                ""OwnerId"" uuid NOT NULL REFERENCES users(""Id"") ON DELETE CASCADE,
+                ""ParentId"" uuid NULL,
+                ""Name"" varchar(200) NOT NULL,
+                ""CreatedAt"" timestamptz NOT NULL
+            );
+            ALTER TABLE files ADD COLUMN IF NOT EXISTS ""DeletedAt"" timestamptz NULL;
+            ALTER TABLE files ADD COLUMN IF NOT EXISTS ""LastAccessedAt"" timestamptz NULL;
+            ALTER TABLE files ADD COLUMN IF NOT EXISTS ""IsStarred"" boolean NOT NULL DEFAULT false;
+            ALTER TABLE files ADD COLUMN IF NOT EXISTS ""FolderId"" uuid NULL;
+            CREATE INDEX IF NOT EXISTS ""IX_files_OwnerId_DeletedAt"" ON files(""OwnerId"", ""DeletedAt"");
+            CREATE INDEX IF NOT EXISTS ""IX_files_OwnerId_FolderId"" ON files(""OwnerId"", ""FolderId"");
+            CREATE UNIQUE INDEX IF NOT EXISTS ""IX_folders_OwnerId_ParentId_Name"" ON folders(""OwnerId"", ""ParentId"", ""Name"");
+        ");
     }
     catch (Exception ex)
     {
@@ -97,11 +115,56 @@ app.UseAuthorization();
 
 app.MapGet("/", () => "Server is running");
 app.MapAuthEndpoints(clientOrigins);
-app.MapAdminEndpoints(adminEmails, clientOrigins[0] + "/index.html");
+app.MapAdminEndpoints(adminEmails, clientOrigins[0] + "/login/login.html");
 
 // תיקיית האחסון של הקבצים, יחסית לתיקיית השרת
 var storageRoot = Path.Combine(app.Environment.ContentRootPath,
     builder.Configuration["Storage:Root"] ?? "storage");
 app.MapFileEndpoints(storageRoot);
+
+// ---------- שרת TCP סוקטים עצמאי (My Socket + Windows API + TCP) ----------
+var tcpSocketServer = new AuraSocketServer("127.0.0.1", 5050);
+tcpSocketServer.Start();
+app.Lifetime.ApplicationStopping.Register(() => tcpSocketServer.Stop());
+
+// ---------- נקודות קצה לבדיקת מצב הסוקטים מהלקוח ----------
+app.MapGet("/api/socket/status", () =>
+{
+    return Results.Ok(new
+    {
+        online = tcpSocketServer.IsRunning,
+        port = tcpSocketServer.Port,
+        architecture = "My Socket + Windows API (ws2_32.dll) + TCP",
+        system = "Aura Drive TCP Sockets"
+    });
+});
+
+app.MapPost("/api/socket/test", () =>
+{
+    try
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        using var client = new AuraSocketClient("127.0.0.1", tcpSocketServer.Port);
+        client.Connect();
+        var pong = client.Ping();
+        sw.Stop();
+        var echo = client.Echo("בדיקת תקשורת תקינה מהלקוח");
+        var status = client.GetStatus();
+
+        return Results.Ok(new
+        {
+            success = true,
+            latencyMs = sw.ElapsedMilliseconds,
+            pongResponse = pong,
+            echoResponse = echo,
+            statusResponse = status,
+            timestamp = DateTime.UtcNow
+        });
+    }
+    catch (Exception ex)
+    {
+        return Results.Json(new { success = false, message = ex.Message }, statusCode: 500);
+    }
+});
 
 app.Run();

@@ -15,7 +15,10 @@ public static class AdminEndpoints
                    adminEmails.Contains(email, StringComparer.OrdinalIgnoreCase);
         }
 
-        // ---------- דף האדמין עצמו: http://localhost:5000/admin ----------
+        // ------------------דף הניהול--------------------
+        // מי שלא מחובר מועבר לדף ההתחברות.
+        // מי שמחובר אבל האימייל שלו לא ברשימת המנהלים, מקבל שגיאה 403.
+        // רק מנהל מקבל את דף הניהול (admin.html).
         app.MapGet("/admin", (ClaimsPrincipal user, IWebHostEnvironment env) =>
         {
             // לא מחובר בכלל - שליחה למסך ההתחברות
@@ -30,8 +33,13 @@ public static class AdminEndpoints
                     "text/html; charset=utf-8",
                     statusCode: StatusCodes.Status403Forbidden);
 
-            return Results.File(Path.Combine(env.ContentRootPath, "wwwroot", "admin.html"), "text/html");
+            return Results.File(Path.Combine(env.ContentRootPath, "wwwroot", "admin", "admin.html"), "text/html");
         });
+
+        // ------------------עיצוב דף הניהול--------------------
+        // קובץ ה-CSS של admin.html. מוגש בנפרד כי השרת לא מגיש את wwwroot כקבצים סטטיים.
+        app.MapGet("/admin/admin.css", (IWebHostEnvironment env) =>
+            Results.File(Path.Combine(env.ContentRootPath, "wwwroot", "admin", "admin.css"), "text/css; charset=utf-8"));
 
         // ---------- ה-API של האדמין ----------
         var group = app.MapGroup("/api/admin")
@@ -45,7 +53,8 @@ public static class AdminEndpoints
                 return await next(context);
             });
 
-        // סיכום מספרי לכרטיסיות שבראש הדף
+        // ------------------סטטיסטיקות--------------------
+        // סופר במסד את כל המשתמשים, את המאומתים, את מי שנרשם עם Google ואת מי שנרשם בשבוע האחרון.
         group.MapGet("/stats", async (AppDbContext db) =>
         {
             var weekAgo = DateTime.UtcNow.AddDays(-7);
@@ -58,7 +67,9 @@ public static class AdminEndpoints
             });
         });
 
-        // רשימת כל המשתמשים
+        // ------------------רשימת משתמשים--------------------
+        // מחזיר את כל המשתמשים מהחדש לישן, עם הפרטים לטבלה בדף הניהול.
+        // הסיסמאות (הגיבוב שלהן) לא נשלחות.
         group.MapGet("/users", async (AppDbContext db) =>
         {
             var users = await db.Users
@@ -79,7 +90,9 @@ public static class AdminEndpoints
             return Results.Ok(users);
         });
 
-        // מחיקת משתמש
+        // ------------------מחיקת משתמש--------------------
+        // מנהל לא יכול למחוק את עצמו.
+        // אם המשתמש קיים, הוא נמחק מהמסד.
         group.MapDelete("/users/{id:guid}", async (Guid id, ClaimsPrincipal principal, AppDbContext db) =>
         {
             // הגנה: אסור למחוק את עצמך ולהישאר בחוץ

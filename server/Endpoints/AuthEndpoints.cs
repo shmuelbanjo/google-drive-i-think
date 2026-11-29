@@ -23,7 +23,10 @@ public static class AuthEndpoints
         var clientOrigin = clientOrigins[0];
         var group = app.MapGroup("/api/auth");
 
-        // ---------- הרשמה ----------
+        // ------------------הרשמה--------------------
+        // בודק שהשם לא ריק, שהאימייל תקין, שהסיסמה באורך 8 תווים לפחות ושהאימייל עוד לא רשום.
+        // הסיסמה לא נשמרת כמו שהיא: שומרים רק גיבוב (Hash) שלה במסד.
+        // בסוף יוצרים את המשתמש, שומרים אותו במסד ומחברים אותו מיד עם cookie.
         group.MapPost("/register", async (RegisterRequest req, AppDbContext db, HttpContext http) =>
         {
             var email = NormalizeEmail(req.Email);
@@ -48,7 +51,10 @@ public static class AuthEndpoints
             return Results.Ok(ToDto(user));
         });
 
-        // ---------- התחברות ----------
+        // ------------------התחברות--------------------
+        // מחפש את המשתמש לפי האימייל ומשווה את הסיסמה שהוקלדה לגיבוב שבמסד.
+        // אם האימייל או הסיסמה שגויים מוחזרת אותה הודעה, כדי לא לחשוף אילו אימיילים רשומים.
+        // אם הכול תקין: מעדכן את זמן הכניסה האחרון ויוצר cookie. עם "זכור אותי" ה-cookie נשמר גם אחרי סגירת הדפדפן.
         group.MapPost("/login", async (LoginRequest req, AppDbContext db, HttpContext http) =>
         {
             var email = NormalizeEmail(req.Email);
@@ -66,14 +72,17 @@ public static class AuthEndpoints
             return Results.Ok(ToDto(user));
         });
 
-        // ---------- התנתקות ----------
+        // ------------------התנתקות--------------------
+        // מוחק את ה-cookie של ההתחברות מהדפדפן, ומעכשיו השרת כבר לא מזהה את המשתמש.
         group.MapPost("/logout", async (HttpContext http) =>
         {
             await http.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             return Results.Ok(new { message = "התנתקת בהצלחה" });
         });
 
-        // ---------- מי מחובר ----------
+        // ------------------מי מחובר--------------------
+        // הדפדפן שואל "מי מחובר?". השרת קורא את מזהה המשתמש מה-cookie ומחזיר את הפרטים שלו מהמסד.
+        // אם המשתמש נמחק מהמסד בינתיים, ה-cookie מבוטל והתשובה היא שאין משתמש מחובר.
         group.MapGet("/me", async (ClaimsPrincipal principal, AppDbContext db, HttpContext http) =>
         {
             if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var id))
@@ -89,7 +98,9 @@ public static class AuthEndpoints
             return Results.Ok(ToDto(user));
         }).RequireAuthorization();
 
-        // ---------- שכחתי סיסמה ----------
+        // ------------------שכחתי סיסמה--------------------
+        // כרגע לא נשלח מייל אמיתי: הבקשה רק נרשמת ביומן של השרת.
+        // התשובה זהה תמיד, כדי לא לחשוף אם האימייל רשום.
         group.MapPost("/forgot-password", (ForgotPasswordRequest req, ILogger<User> logger) =>
         {
             // TODO: שליחת מייל אמיתי דורשת שירות מיילים (SMTP / SendGrid וכו')
@@ -97,7 +108,9 @@ public static class AuthEndpoints
             return Results.Ok(new { message = "אם האימייל רשום, יישלח אליו קישור לאיפוס" });
         });
 
-        // ---------- התחברות עם Google ----------
+        // ------------------התחברות עם Google--------------------
+        // בודק שהתחברות עם Google הוגדרה בשרת, ואז מפנה את המשתמש לדף ההתחברות של Google.
+        // כתובת החזרה נבדקת מראש, כדי שאי אפשר יהיה להפנות משתמשים לאתר זר.
         group.MapGet("/google", async (string? returnUrl, IAuthenticationSchemeProvider schemes) =>
         {
             if (await schemes.GetSchemeAsync("Google") is null)
@@ -111,6 +124,10 @@ public static class AuthEndpoints
             return Results.Challenge(props, ["Google"]);
         });
 
+        // ------------------חזרה מ-Google--------------------
+        // Google מחזירה לכאן את המשתמש אחרי שאישר. השרת קורא ממנה את המזהה, האימייל, השם והתמונה.
+        // אם יש משתמש עם אותו מזהה Google או אותו אימייל הוא מתעדכן, ואם אין, נוצר משתמש חדש.
+        // בסוף נוצר cookie של התחברות והמשתמש מועבר חזרה לאתר.
         group.MapGet("/google/callback", async (string? returnUrl, AppDbContext db, HttpContext http) =>
         {
             var safeReturn = SafeReturnUrl(returnUrl, clientOrigins);
@@ -120,7 +137,7 @@ public static class AuthEndpoints
             var googleId = external.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
             var email = NormalizeEmail(external.Principal?.FindFirstValue(ClaimTypes.Email));
             if (!external.Succeeded || googleId is null || !IsValidEmail(email))
-                return Results.Redirect(clientOrigin + "/index.html?error=google");
+                return Results.Redirect(clientOrigin + "/login/login.html?error=google");
 
             // משתמש קיים לפי Google או לפי אימייל, אחרת משתמש חדש
             var user = await db.Users.FirstOrDefaultAsync(u => u.GoogleId == googleId)
@@ -182,5 +199,5 @@ public static class AuthEndpoints
     private static string SafeReturnUrl(string? returnUrl, string[] clientOrigins) =>
         returnUrl is not null && clientOrigins.Any(o => returnUrl.StartsWith(o + "/", StringComparison.OrdinalIgnoreCase))
             ? returnUrl
-            : clientOrigins[0] + "/dashboard.html";
+            : clientOrigins[0] + "/dashboard/dashboard.html";
 }
